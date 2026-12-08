@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Graphwright</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 6 6 25h20z' fill='none' stroke='%23B77A12' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='6' r='4' fill='%23F5B942'/%3E%3Ccircle cx='6' cy='25' r='4' fill='%23F5B942'/%3E%3Ccircle cx='26' cy='25' r='4' fill='%23F5B942'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Several components set their own display value, so make the hidden attribute win. */
+[hidden] { display: none !important; }
+:root {
+  --bg: #EEF1F5; --panel: #FFFFFF; --line: #D5DBE4; --ink: #131A24; --ink-2: #5A6677; --accent: #B77A12; --accent-ink: #FFFFFF; --canvas: #F4F6F9; --danger: #B3323A; --warn: #8A5A00; --agent: #2C5BB3;
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0F1520; --panel: #171F2C; --line: #2A3444; --ink: #E8ECF1; --ink-2: #9AA6B8; --accent: #F5B942; --accent-ink: #1A1300; --canvas: #0B111B; --danger: #F26B8A; --warn: #F5B942; --agent: #8CB4FF; } }
+:root[data-theme="dark"] { --bg: #0F1520; --panel: #171F2C; --line: #2A3444; --ink: #E8ECF1; --ink-2: #9AA6B8; --accent: #F5B942; --accent-ink: #1A1300; --canvas: #0B111B; --danger: #F26B8A; --warn: #F5B942; --agent: #8CB4FF; }
+html { height: 100%; scroll-padding-top: env(safe-area-inset-top, 0px); }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font-ui); display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: 46px minmax(0, 1fr) 236px; grid-template-areas: "top top" "stage side" "bottom bottom"; overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+h2 { font-size: 15px; font-weight: 600; margin: 0 0 6px; }
+h3 { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 14px 0 6px; }
+p { margin: 0 0 8px; }
+.muted { color: var(--ink-2); } .small { font-size: 12px; } .mono, .num { font-family: var(--font-mono); font-size: 12.5px; } .num { font-variant-numeric: tabular-nums; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--ink-2); } .btn:disabled { opacity: .45; cursor: default; } .btn.small { padding: 2px 8px; font-size: 12.5px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 500; } .btn.danger { color: var(--danger); }
+.link { background: none; border: 0; padding: 0; color: var(--ink); cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; } .link:hover { text-decoration-color: var(--ink-2); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* top bar */
+.top { grid-area: top; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--panel); overflow-x: auto; scrollbar-width: none; }
+.top::-webkit-scrollbar { display: none; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-right: 6px; letter-spacing: -.01em; }
+.brand svg { width: 22px; height: 22px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex: none; }
+.seg button { border: 0; background: none; padding: 4px 10px; cursor: pointer; color: var(--ink-2); }
+.seg button.on { background: var(--ink); color: var(--bg); } .seg button:disabled { opacity: .4; cursor: default; }
+.field { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); white-space: nowrap; }
+.field select, select { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 3px 6px; }
+.counts { color: var(--ink-2); white-space: nowrap; margin-left: auto; font-variant-numeric: tabular-nums; }
+.search { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 4px 8px; width: 150px; flex: none; }
+.search:focus { border-color: var(--ink-2); outline: none; }
+#genCount { border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; background: var(--bg); font-size: 12px; }
+.dot { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); } .dot.off::before { background: var(--danger); }
+.narrow-only { display: none; }
+/* stage */
+.stage { grid-area: stage; position: relative; background: var(--canvas); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+#canvasHost, #canvasHost canvas, #labels { position: absolute; inset: 0; width: 100%; height: 100%; }
+#labels { pointer-events: none; }
+.tip { position: absolute; z-index: 3; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: 12.5px; box-shadow: 0 4px 16px rgba(0,0,0,.18); max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tip-label { font-family: var(--font-mono); font-size: 11.5px; }
+  .hud { position: absolute; left: 10px; bottom: 8px; font-size: 11.5px; color: var(--ink-2); pointer-events: none; }
+.legend { position: absolute; left: 10px; top: 8px; display: flex; flex-wrap: wrap; gap: 4px; max-width: 60%; }
+.legend button { border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 80%, transparent); border-radius: 12px; padding: 1px 8px 1px 6px; font-size: 11.5px; color: var(--ink-2); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.legend button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.legend button:hover { color: var(--ink); border-color: var(--ink-2); }
+.csv-row input, .csv-row select { border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; background: var(--bg); font-size: 12.5px; }
+#histSel { max-width: 140px; font-size: 12px; }
+.empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; color: var(--ink-2); }
+.empty h2 { color: var(--ink); }
+/* side */
+.side { grid-area: side; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--panel); min-height: 0; }
+.inspector { flex: 1 1 50%; overflow: auto; padding: 12px 14px; min-height: 0; border-bottom: 1px solid var(--line); }
+.agent { flex: 1 1 50%; display: flex; flex-direction: column; min-height: 0; }
+.agent-head { display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-weight: 600; border-bottom: 1px solid var(--line); }
+.agent-head label { font-weight: 400; color: var(--ink-2); font-size: 12px; margin-left: auto; display: inline-flex; gap: 4px; align-items: center; }
+.agent-head select { font-size: 12px; padding: 2px 4px; }
+.chat { flex: 1; overflow: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.bubble { max-width: 96%; border-radius: 10px; padding: 8px 10px; font-size: 13.5px; white-space: pre-wrap; word-break: break-word; }
+.bubble.user { align-self: flex-end; background: var(--bg); border: 1px solid var(--line); }
+.bubble.assistant { align-self: flex-start; background: color-mix(in srgb, var(--agent) 10%, var(--panel)); border: 1px solid color-mix(in srgb, var(--agent) 30%, var(--line)); }
+.bubble .tools { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.tchip { font-family: var(--font-mono); font-size: 11px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; color: var(--ink-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bubble .note { color: var(--warn); font-size: 12px; margin-top: 6px; }
+.ask { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; padding: 8px 14px; border-top: 1px solid var(--line); }
+.ask textarea { resize: none; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 6px 8px; min-height: 38px; }
+.agent-note { padding: 10px 14px; color: var(--ink-2); font-size: 12.5px; border-top: 1px solid var(--line); }
+/* bottom */
+.bottom { grid-area: bottom; display: grid; grid-template-columns: minmax(280px, 42%) minmax(0, 1fr); border-top: 1px solid var(--line); background: var(--panel); min-height: 0; }
+.editor { display: flex; flex-direction: column; border-right: 1px solid var(--line); min-height: 0; }
+.editor textarea { flex: 1; resize: none; border: 0; background: var(--panel); padding: 10px 12px; font: 13px/1.5 var(--font-mono); outline: none; min-height: 0; }
+.editor-bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.editor-bar label { color: var(--ink-2); font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
+.status { color: var(--ink-2); font-size: 12px; margin-left: auto; }
+.panel { display: flex; flex-direction: column; min-height: 0; }
+.tabs { display: flex; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; background: none; padding: 5px 10px; color: var(--ink-2); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
+.tab { flex: 1; overflow: auto; padding: 8px 12px; min-height: 0; }
+.scroll-x { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 13px; }
+th { text-align: left; color: var(--ink-2); font-weight: 500; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 4px 10px 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); vertical-align: top; white-space: nowrap; }
+.res-head { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 12.5px; margin-bottom: 6px; }
+.chip { border: 1px solid var(--line); background: color-mix(in srgb, var(--c, var(--ink-2)) 16%, var(--panel)); border-left: 3px solid var(--c, var(--ink-2)); border-radius: 5px; padding: 1px 7px; font-size: 12.5px; cursor: pointer; margin: 1px 2px 1px 0; }
+.chip.rel { font-family: var(--font-mono); font-size: 11.5px; border-left-width: 1px; border-style: dashed; }
+.arrow { color: var(--ink-2); margin: 0 2px; }
+.warn { color: var(--warn); font-size: 12.5px; margin: 2px 0 6px; }
+table.profile { margin: 4px 0 10px; } table.profile td.bar { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 30%, transparent) var(--w, 0%), transparent 0); }
+.err { padding: 8px 10px; border-left: 3px solid var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--panel)); border-radius: 0 6px 6px 0; }
+.err-title { font-weight: 500; margin-bottom: 4px; }
+.err-snip { font-family: var(--font-mono); font-size: 12px; margin: 4px 0; white-space: pre; overflow-x: auto; }
+.json { font-family: var(--font-mono); font-size: 12px; white-space: pre-wrap; word-break: break-word; margin: 6px 0; }
+.log-row { display: grid; grid-template-columns: 74px 52px 150px 56px minmax(0, 1fr); gap: 8px; padding: 3px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); font-size: 12.5px; align-items: baseline; }
+.log-row .sum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); } .log-row.bad .sum { color: var(--danger); }
+.src { font-size: 11px; border-radius: 4px; padding: 0 5px; background: var(--bg); border: 1px solid var(--line); text-align: center; } .src.agent { color: var(--agent); } .src.mcp { color: var(--accent); }
+.tool-list details { border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); padding: 4px 0; } .tool-list summary { cursor: pointer; }
+.data-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.data-actions label { color: var(--ink-2); font-size: 12px; display: inline-flex; gap: 4px; align-items: center; }
+#dataText { width: 100%; min-height: 90px; font: 12px/1.4 var(--font-mono); border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 6px 8px; resize: vertical; }
+.schema { display: flex; flex-direction: column; gap: 4px; }
+.srow { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); gap: 8px; align-items: center; }
+.srow input[type=color] { width: 18px; height: 18px; border: 0; padding: 0; background: none; cursor: pointer; }
+.srow .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.labels { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; } .labels.wrap { flex-wrap: wrap; }
+.lbl { font-family: var(--font-mono); font-size: 12px; border-radius: 4px; padding: 1px 6px; background: color-mix(in srgb, var(--c) 18%, var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 50%, var(--line)); }
+.row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.row input { flex: 1; min-width: 60px; border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--bg); }
+.props { width: 100%; margin: 6px 0; } .props td { padding: 3px 6px 3px 0; white-space: normal; } .props .k { color: var(--ink-2); width: 34%; font-family: var(--font-mono); font-size: 12px; }
+.props input { width: 100%; border: 1px solid transparent; border-radius: 4px; padding: 2px 4px; background: transparent; font-family: var(--font-mono); font-size: 12.5px; } .props input:hover, .props input:focus { border-color: var(--line); background: var(--bg); }
+.rels { display: flex; flex-direction: column; gap: 3px; } .rel-row { font-size: 12.5px; }
+.dlg { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 16px 18px; max-width: 360px; box-shadow: 0 12px 40px rgba(0,0,0,.3); } .dlg::backdrop { background: rgba(0,0,0,.35); } .dlg .row { justify-content: flex-end; margin-top: 12px; } .dlg input { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; background: var(--bg); }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; z-index: 20; font-size: 13px; max-width: 90vw; }
+@media (max-width: 900px) {
+  body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 46px minmax(0, 1fr) 42vh; grid-template-areas: "top" "stage" "bottom"; }
+  .side { position: absolute; top: calc(46px + env(safe-area-inset-top, 0px)); right: 0; bottom: 42vh; width: min(360px, 92vw); z-index: 5; box-shadow: -8px 0 24px rgba(0,0,0,.25); transform: translateX(105%); transition: transform .2s; }
+  body.side-open .side { transform: none; }
+  .narrow-only { display: inline-block; }
+  .bottom { grid-template-columns: minmax(0, 1fr); grid-template-rows: 40% minmax(0, 1fr); }
+  .editor { border-right: 0; border-bottom: 1px solid var(--line); }
+  .counts { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .side { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="var(--accent)" stroke-width="1.6"><path d="M6 17L12 6M12 6l6 11M6 17h12"/></g><g fill="var(--accent)"><circle cx="6" cy="17" r="2.6"/><circle cx="12" cy="6" r="2.6"/><circle cx="18" cy="17" r="2.6"/></g></svg><span>Graphwright</span></div>
+  <div class="seg" id="modeSeg" role="group" aria-label="View mode"><button data-v="2d">2D</button><button data-v="3d" class="on">3D</button></div>
+  <div class="seg" id="backendSeg" role="group" aria-label="Renderer"><button data-v="webgpu">WebGPU</button><button data-v="webgl2">WebGL2</button></div>
+  <label class="field">Layout <select id="layoutSel"><option value="force">force</option><option value="radial">radial</option><option value="layered">layered</option><option value="grid">grid</option><option value="circle">circle</option><option value="random">random</option></select></label>
+  <button id="layoutBtn" class="btn">Run layout</button>
+  <input id="search" class="search" placeholder="find a node" title="Search node names (Enter); Esc clears">
+  <button id="fitBtn" class="btn" title="Fit everything in view (F)">Fit</button>
+  <button id="undoBtn" class="btn" title="Undo (Ctrl+Z)">Undo</button>
+  <button id="redoBtn" class="btn" title="Redo (Ctrl+Shift+Z)">Redo</button>
+  <span id="counts" class="counts"></span>
+  <span id="proxyDot" class="dot" hidden title="Local proxy connected: MCP and HTTP clients can drive this tab">proxy</span>
+  <button id="panelBtn" class="btn narrow-only">Panel</button>
+</header>
+<main class="stage" id="stage" aria-label="Graph view">
+  <div id="canvasHost"></div>
+  <canvas id="labels"></canvas>
+  <div id="tip" class="tip" hidden></div>
+  <div id="hud" class="hud"></div>
+  <div id="legend" class="legend"></div>
+  <div id="empty" class="empty" hidden><h2>The graph is empty</h2><p>Run a CREATE statement below, import data, or start with the demo.</p><div><button id="emptyDemo" class="btn primary">Load the demo graph</button></div></div>
+</main>
+<aside class="side" id="side">
+  <section class="inspector" id="inspector"></section>
+  <section class="agent">
+    <div class="agent-head"><span>Agent</span><select id="policySel" title="What the agent may do to the graph"><option value="auto">can edit</option><option value="confirm">asks first</option><option value="deny">read-only</option></select><select id="tierSel" title="Model tier: quick answers in about a second per step, default and complex think first"><option value="quick" selected>quick</option><option value="default">default</option><option value="complex">complex</option></select><label><input type="checkbox" id="shotChk" checked> sees the view</label></div>
+    <div class="chat" id="chat"></div>
+    <div class="agent-note" id="agentNote">Connecting the agent…</div>
+    <form class="ask" id="askForm" hidden><textarea id="askInput" rows="2" placeholder="Ask the agent to query, highlight or rearrange the graph"></textarea><button type="submit" id="askBtn" class="btn primary">Ask</button><button type="button" id="stopBtn" class="btn" hidden>Stop</button></form>
+  </section>
+</aside>
+<footer class="bottom">
+  <div class="editor">
+    <textarea id="cypher" spellcheck="false" aria-label="Cypher query"></textarea>
+    <div class="editor-bar"><button id="runBtn" class="btn primary" title="Ctrl+Enter">Run</button><button id="explainBtn" class="btn">Explain</button><button id="profileBtn" class="btn" title="Run and show rows and time per clause">Profile</button><button id="showBtn" class="btn" title="Filter the view to this query's result">Show in view</button><button id="showAllBtn" class="btn" title="Remove the view filter">Show all</button><label><input type="checkbox" id="autoShowChk" checked> results drive the view</label><select id="histSel" title="Query history"><option value="">history</option></select><span id="qstatus" class="status"></span></div>
+  </div>
+  <div class="panel">
+    <nav class="tabs" id="tabs"><button data-tab="results" class="on">Results</button><button data-tab="log">Log</button><button data-tab="tools">Tools</button><button data-tab="data">Data</button></nav>
+    <div class="tab" id="tab-results"><p class="muted">Run a query to see rows here. Nodes and relationships in the results are clickable.</p></div>
+    <div class="tab" id="tab-log" hidden></div>
+    <div class="tab" id="tab-tools" hidden></div>
+    <div class="tab" id="tab-data" hidden>
+      <div class="data-actions"><button id="demoBtn" class="btn small">Load demo</button><button id="exportBtn" class="btn small">Export JSON</button><button id="exportCypherBtn" class="btn small">Export Cypher</button><button id="importBtn" class="btn small">Import from text</button><label><input type="checkbox" id="importMergeChk"> merge instead of replace</label><label class="muted small">Synthetic <input id="genCount" type="number" value="5000" min="1" max="100000" style="width:80px"></label><button id="genBtn" class="btn small">Generate graph</button><button id="clearBtn" class="btn small danger">Clear graph</button><button id="resetBtn" class="btn small danger">Forget saved data</button></div>
+      <div class="data-actions"><span class="muted small">Checkpoints:</span><button id="ckSave" class="btn small">Save checkpoint</button><select id="ckSel" aria-label="Saved checkpoints"><option value="">none saved yet</option></select><button id="ckRestore" class="btn small" disabled>Restore</button><button id="ckDelete" class="btn small" disabled>Delete</button></div>
+      <div class="data-actions"><button id="extractBtn" class="btn small" hidden title="The agent turns the text in the box into nodes and relationships, after saving a checkpoint">Extract graph from text with the agent</button></div>
+      <div class="data-actions" id="proxyRow" hidden><span class="muted small">Local proxy store:</span><button id="pushBtn" class="btn small">Push this graph to proxy</button><button id="pullBtn" class="btn small">Pull from proxy</button></div>
+      <div class="data-actions csv-row"><span class="muted small">CSV:</span><select id="csvMode"><option value="nodes">rows are nodes</option><option value="rels">rows are relationships</option></select><input id="csvLabel" placeholder="label or type" size="12"><input id="csvId" placeholder="id column (optional)" size="16"><span id="csvRelFields" hidden><input id="csvFrom" placeholder="from: Label.prop=column" size="22"><input id="csvTo" placeholder="to: Label.prop=column" size="22"></span><button id="csvBtn" class="btn small">Import CSV from text</button></div>
+      <textarea id="dataText" placeholder="Paste a JSON export ({nodes, rels}), a Cypher script (statements separated by semicolons), or CSV with a header row, then press the matching Import button."></textarea>
+      <p class="muted small">The graph and layout are saved in this browser automatically.</p>
+    </div>
+  </div>
+</footer>
+<div id="toast" class="toast" hidden></div>
+<dialog id="dlg" class="dlg"><form method="dialog"><p id="dlgMsg"></p><input id="dlgInput" hidden><div class="row"><button value="cancel" class="btn">Cancel</button><button value="ok" id="dlgOk" class="btn primary">OK</button></div></form></dialog>
+<script>/*__ENGINE__*/</script>
+<script>/*__RENDER__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "graphwright",
+  "version": "0.2.0",
+  "private": true,
+  "license": "MIT",
+  "description": "AI-native graph database: Cypher engine, WebGPU/WebGL2 graph views, MCP and HTTP proxy. Zero dependencies.",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test tests/*.test.js && node build.js && node tests/app.smoke.js",
+    "start": "node build.js && node proxy/server.js --open",
+    "mcp": "node proxy/server.js --mcp"
+  },
+  "engines": { "node": ">=22" }
+}
